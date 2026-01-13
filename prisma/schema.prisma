@@ -1,0 +1,122 @@
+// Prisma schema for MindCare Hub
+// SQLite by default; can be switched to PostgreSQL later
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("USER") // USER, ADMIN, PROFESSIONAL, SHOP_OWNER
+  createdAt DateTime @default(now())
+
+  // Relations
+  professionalProfile ProfessionalProfile?
+  posts      ForumPost[]
+  contents   Content[] @relation("ContentAuthor")
+  sessions   CounselingSession[] @relation("UserSessions")
+  proSessions CounselingSession[] @relation("ProSessions")
+  results    ToolResult[]
+  proAppointments Appointment[] @relation("ProfessionalAppointments")
+  appointments Appointment[] @relation("UserAppointments")
+
+  ownedShop  Shop? @relation("ShopOwner")
+}
+
+model Shop {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  ownerId     Int      @unique
+  owner       User     @relation("ShopOwner", fields: [ownerId], references: [id])
+  professionals ProfessionalProfile[]
+  createdAt   DateTime @default(now())
+}
+
+model ProfessionalProfile {
+  id           Int    @id @default(autoincrement())
+  userId       Int    @unique
+  bio          String
+  image        String?
+  availability String?
+  shopId       Int?
+  shop         Shop?  @relation(fields: [shopId], references: [id])
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Content {
+  id        Int      @id @default(autoincrement())
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+  authorId  Int?
+  author    User?    @relation("ContentAuthor", fields: [authorId], references: [id])
+}
+
+model ForumPost {
+  id        Int      @id @default(autoincrement())
+  content   String
+  anonymous Boolean  @default(false)
+  createdAt DateTime @default(now())
+  authorId  Int
+  author    User     @relation(fields: [authorId], references: [id])
+}
+
+model CounselingSession {
+  id             Int      @id @default(autoincrement())
+  createdAt      DateTime @default(now())
+  status         String   @default("PENDING")
+  userId         Int
+  professionalId Int
+
+  user          User @relation("UserSessions", fields: [userId], references: [id])
+  professional  User @relation("ProSessions", fields: [professionalId], references: [id])
+}
+
+model ToolResult {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  type      String
+  score     Float
+  data      String?
+  userId    Int
+  user      User @relation(fields: [userId], references: [id])
+}
+
+model Appointment {
+  id             Int      @id @default(autoincrement())
+  createdAt      DateTime @default(now())
+  name           String
+  phone          String
+  email          String?
+  service        String
+  date           String
+  time           String
+  notes          String?
+  status         String   @default("PENDING")
+  professionalId Int?
+  professional   User?    @relation("ProfessionalAppointments", fields: [professionalId], references: [id])
+  userId         Int?
+  user           User?    @relation("UserAppointments", fields: [userId], references: [id])
+  tokenNumber    Int?
+  notified       Boolean  @default(false)
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+}
